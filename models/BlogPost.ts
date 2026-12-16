@@ -19,6 +19,8 @@ const blogPostSchema = new Schema(
     publishedAt: { type: String, required: true },
     readTime: { type: String, required: true },
     sections: { type: [sectionSchema], required: true },
+    isSeeded: { type: Boolean, default: false },
+    isDeleted: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

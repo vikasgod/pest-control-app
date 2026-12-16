@@ -1,7 +1,8 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "../../../lib/auth";
-import { getRoleAccess, getRolePermissions, type CrmRole, roleAccessMatrix } from "../../../lib/role-access";
+import { getRoleAccess, getRolePermissions, type CrmRole } from "../../../lib/role-access";
+import { getEffectiveCrmPermissions } from "../../../lib/crm-permissions";
 
 export const runtime = "nodejs";
 
@@ -13,33 +14,27 @@ function normalizeRole(role: string | null | undefined): CrmRole {
   return "customer";
 }
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const requestedRole = searchParams.get("role");
-
-  let role: CrmRole = "customer";
-
+export async function GET() {
   try {
     const session = await auth.api.getSession({ headers: await headers() });
-    role = normalizeRole((session?.user as { role?: string } | undefined)?.role ?? requestedRole ?? "customer");
+    const role = normalizeRole((session?.user as { role?: string } | undefined)?.role);
+    if (!session) {
+      return NextResponse.json({ error: "Authorization required." }, { status: 401 });
+    }
+    const access = getRoleAccess(role);
+    const permissions = getRolePermissions(role);
+    const crmPermissions = role === "admin" || role === "manager" || role === "technician"
+      ? await getEffectiveCrmPermissions(role, session.user)
+      : [];
+    return NextResponse.json({
+      role,
+      roleLabel: role === "admin" ? "Admin" : role === "manager" ? "Manager" : role === "technician" ? "Technician" : "Customer",
+      access,
+      permissions,
+      crmPermissions,
+    });
   } catch (error) {
     console.error("Failed to read session for role access API:", error);
+    return NextResponse.json({ error: "Unable to load role access." }, { status: 500 });
   }
-
-  if (requestedRole) {
-    role = normalizeRole(requestedRole);
-  }
-
-  const access = getRoleAccess(role);
-  const permissions = getRolePermissions(role);
-
-  return NextResponse.json({
-    role,
-    roleLabel: role === "admin" ? "Admin" : role === "manager" ? "Manager" : role === "technician" ? "Technician" : "Customer",
-    access,
-    permissions,
-    allRoles: Object.fromEntries(
-      Object.entries(roleAccessMatrix).map(([key, value]) => [key, value]),
-    ),
-  });
 }

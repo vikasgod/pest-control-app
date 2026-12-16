@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "../../../lib/auth";
+import { hasCrmPermission } from "../../../lib/crm-permissions";
 import { connectToDatabase } from "../../../lib/mongodb";
 import LeadModel from "../../../models/Lead";
 import ServiceBookingModel from "../../../models/ServiceBooking";
@@ -18,6 +19,9 @@ export async function GET() {
     const role = session?.user.role;
     if (!session || (role !== "admin" && role !== "manager" && role !== "technician")) {
       return errorResponse("CRM authorization required.", 403);
+    }
+    if (!await hasCrmPermission(role, session.user, "dashboard")) {
+      return errorResponse("Dashboard access is not enabled for your account.", 403);
     }
 
     await connectToDatabase();

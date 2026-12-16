@@ -9,9 +9,15 @@ import Header from "./header";
 import type { BlogPost } from "../app/blog/posts";
 import { fetchBlogPost } from "../app/blog/client";
 
-export default function CustomBlogArticle({ slug }: { slug: string }) {
-  const [post, setPost] = useState<BlogPost | null>(null);
-  const [loaded, setLoaded] = useState(false);
+export default function CustomBlogArticle({
+  slug,
+  initialPost,
+}: {
+  slug: string;
+  initialPost?: BlogPost | null;
+}) {
+  const [post, setPost] = useState<BlogPost | null>(initialPost ?? null);
+  const [loaded, setLoaded] = useState(Boolean(initialPost));
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -63,6 +69,11 @@ export default function CustomBlogArticle({ slug }: { slug: string }) {
                   <div className="mt-4 space-y-4 leading-8 text-slate-600">
                     {section.paragraphs.map((paragraph, index) => <p key={`${index}-${paragraph}`}>{paragraph}</p>)}
                   </div>
+                  {section.tips && (
+                    <ul className="mt-5 list-disc space-y-2 pl-6 leading-7 text-slate-600 marker:text-emerald-700">
+                      {section.tips.map((tip) => <li key={tip}>{tip}</li>)}
+                    </ul>
+                  )}
                 </section>
               ))}
             </div>

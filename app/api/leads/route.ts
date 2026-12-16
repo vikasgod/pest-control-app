@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "../../../lib/auth";
+import { hasCrmPermission } from "../../../lib/crm-permissions";
 import { connectToDatabase } from "../../../lib/mongodb";
 import TechnicianModel from "../../../models/Technician";
 import LeadModel from "../../../models/Lead";
@@ -90,6 +91,10 @@ export async function GET() {
     if (role !== "admin" && role !== "manager" && role !== "technician") {
       return errorResponse("CRM authorization required.", 403);
     }
+    const permission = role === "technician" ? "assignedLeads" : "leads";
+    if (!await hasCrmPermission(role, session!.user, permission)) {
+      return errorResponse("Lead access is not enabled for your account.", 403);
+    }
     await connectToDatabase();
 
     const managerName = session?.user.name ?? "";
@@ -137,6 +142,9 @@ export async function PATCH(request: Request) {
     const role = session?.user.role;
     if (role !== "admin" && role !== "manager") {
       return errorResponse("Admin or manager authorization required.", 403);
+    }
+    if (!await hasCrmPermission(role, session!.user, "leads")) {
+      return errorResponse("Lead access is not enabled for your account.", 403);
     }
 
     let body: unknown;

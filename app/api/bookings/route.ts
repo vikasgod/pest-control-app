@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "../../../lib/auth";
+import { hasCrmPermission } from "../../../lib/crm-permissions";
 import { connectToDatabase } from "../../../lib/mongodb";
 import { serviceOptions, timeSlotOptions } from "../../../lib/technicians";
 import { defaultVisitsPerYear } from "../../../lib/service-types";
@@ -20,13 +21,16 @@ async function getManagementSession() {
   if (!session) return null;
   const role = session.user.role;
   if (role !== "admin" && role !== "manager") return null;
-  return { session, role };
+  return { session, role: role as "admin" | "manager" };
 }
 
 export async function GET() {
   try {
     const access = await getManagementSession();
     if (!access) return errorResponse("Admin or manager authorization required.", 403);
+    if (!await hasCrmPermission(access.role, access.session.user, "bookings")) {
+      return errorResponse("Booking access is not enabled for your account.", 403);
+    }
 
     await connectToDatabase();
     const technicianFilter: Record<string, unknown> = {
@@ -84,6 +88,9 @@ export async function PATCH(request: Request) {
   try {
     const access = await getManagementSession();
     if (!access) return errorResponse("Admin or manager authorization required.", 403);
+    if (!await hasCrmPermission(access.role, access.session.user, "bookings")) {
+      return errorResponse("Booking access is not enabled for your account.", 403);
+    }
 
     let body: unknown;
     try {
@@ -208,6 +215,9 @@ export async function DELETE(request: Request) {
   try {
     const access = await getManagementSession();
     if (!access) return errorResponse("Admin or manager authorization required.", 403);
+    if (!await hasCrmPermission(access.role, access.session.user, "bookings")) {
+      return errorResponse("Booking access is not enabled for your account.", 403);
+    }
 
     let body: unknown;
     try {

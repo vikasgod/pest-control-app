@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "../../../../lib/auth";
+import { hasCrmPermission } from "../../../../lib/crm-permissions";
 import { connectToDatabase } from "../../../../lib/mongodb";
 import { defaultVisitsPerYear } from "../../../../lib/service-types";
 import ServiceBookingModel from "../../../../models/ServiceBooking";
@@ -18,6 +19,10 @@ export async function POST(request: Request) {
     const role = session?.user.role;
     if (!session || (role !== "admin" && role !== "manager" && role !== "technician")) {
       return errorResponse("CRM authorization required.", 403);
+    }
+    const permission = role === "technician" ? "serviceVisits" : "bookings";
+    if (!await hasCrmPermission(role, session.user, permission)) {
+      return errorResponse("Visit completion access is not enabled for your account.", 403);
     }
 
     let body: unknown;

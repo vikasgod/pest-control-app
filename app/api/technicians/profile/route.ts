@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "../../../../lib/auth";
+import { hasCrmPermission } from "../../../../lib/crm-permissions";
 import { connectToDatabase } from "../../../../lib/mongodb";
 import TechnicianModel from "../../../../models/Technician";
 
@@ -11,6 +12,9 @@ export async function GET() {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session) {
       return NextResponse.json({ error: "Authorization required." }, { status: 401 });
+    }
+    if (session.user.role === "technician" && !await hasCrmPermission("technician", session.user, "profile")) {
+      return NextResponse.json({ error: "Profile access is not enabled for your account." }, { status: 403 });
     }
 
     await connectToDatabase();

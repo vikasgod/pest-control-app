@@ -111,7 +111,7 @@ export default function CustomerManagement() {
     setIsLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/bookings");
+      const response = await fetch("/api/customers");
       const result: BookingResponse = await response.json();
       if (!response.ok || !result.bookings) {
         throw new Error(result.error ?? "Unable to load customer bookings.");

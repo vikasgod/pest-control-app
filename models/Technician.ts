@@ -19,6 +19,7 @@ const technicianSchema = new Schema(
     },
     manager: { type: String, trim: true },
     services: { type: [String], enum: serviceOptions, default: [] },
+    crmPermissions: { type: [String], default: undefined },
     isDeleted: { type: Boolean, default: false },
   },
   { timestamps: true },

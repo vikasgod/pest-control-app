@@ -29,7 +29,7 @@ export default function FollowUps() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/leads");
+      const response = await fetch("/api/follow-ups");
       const result: { leads?: Lead[]; error?: string } = await response.json();
       if (!response.ok || !result.leads) {
         throw new Error(result.error ?? "Unable to load follow-ups.");

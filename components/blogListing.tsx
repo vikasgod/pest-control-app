@@ -4,20 +4,19 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { blogPosts, type BlogPost } from "../app/blog/posts";
+import type { BlogPost } from "../app/blog/posts";
+import { blogPosts } from "../app/blog/posts";
 import { fetchBlogPosts } from "../app/blog/client";
 
 export default function BlogListing() {
-  const [posts, setPosts] = useState<BlogPost[]>(blogPosts);
+  const [posts, setPosts] = useState<BlogPost[]>([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
     fetchBlogPosts()
-      .then((databasePosts) => {
-        const databaseSlugs = new Set(databasePosts.map((post) => post.slug));
-        setPosts([...databasePosts, ...blogPosts.filter((post) => !databaseSlugs.has(post.slug))]);
-      })
+      .then(setPosts)
       .catch((loadError: unknown) => {
+        setPosts(blogPosts);
         setError(loadError instanceof Error ? loadError.message : "Unable to load blog posts.");
       });
   }, []);

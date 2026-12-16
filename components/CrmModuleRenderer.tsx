@@ -18,6 +18,8 @@ import StaffManagement from "../app/crm/StaffManagement";
 import ServiceManagement from "./ServiceManagement";
 import OurProfile from "./ourProfile";
 import FollowUps from "./FollowUps";
+import AccessControl from "../app/crm/AccessControl";
+import BlogManagement from "../app/crm/BlogManagement";
 
 type DashboardBooking = {
   id: string;
@@ -47,13 +49,43 @@ type CrmModuleRendererProps = {
   active: string;
   role: CrmRole;
   managerName?: string;
+  permissions: string[];
 };
 
 export function CrmModuleRenderer({
   active,
   role,
   managerName,
+  permissions,
 }: CrmModuleRendererProps) {
+  if (active === "Blog") {
+    return role === "admin" ? <BlogManagement /> : null;
+  }
+
+  if (active === "Access Control" || active === "Technician Access") {
+    return role === "admin" || (role === "manager" && permissions.includes("technicianAccess"))
+      ? <AccessControl role={role} />
+      : null;
+  }
+
+  const requiredPermission: Record<string, string> = {
+    Dashboard: "dashboard",
+    Leads: role === "technician" ? "assignedLeads" : "leads",
+    "Assigned Leads": "assignedLeads",
+    Customers: "customers",
+    Staff: "staff",
+    Services: "services",
+    Bookings: role === "technician" ? "serviceVisits" : "bookings",
+    "Service Visits": "serviceVisits",
+    Reports: role === "technician" ? "serviceReport" : "reports",
+    "Service Report": "serviceReport",
+    Profile: "profile",
+    "Follow-ups": "followUps",
+  };
+  if (role !== "admin" && requiredPermission[active] && !permissions.includes(requiredPermission[active])) {
+    return <p role="alert" className="rounded-xl bg-amber-50 p-4 font-semibold text-amber-900">You do not have access to this CRM section.</p>;
+  }
+
   if (active === "Leads") {
     return <LeadWorkspace role={role} />;
   }

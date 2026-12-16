@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "../../../../lib/auth";
+import { hasCrmPermission } from "../../../../lib/crm-permissions";
 import { connectToDatabase } from "../../../../lib/mongodb";
 import { createQuoteToken, hashQuoteToken } from "../../../../lib/quote-token";
 import { createSmtpMailer } from "../../../../lib/email";
@@ -17,6 +18,9 @@ export async function POST(request: Request) {
     const session = await auth.api.getSession({ headers: await headers() });
     if (session?.user.role !== "technician") {
       return errorResponse("Technician authorization required.", 403);
+    }
+    if (!await hasCrmPermission("technician", session.user, "assignedLeads")) {
+      return errorResponse("Assigned lead access is not enabled for your account.", 403);
     }
 
     let body: unknown;

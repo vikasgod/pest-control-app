@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "../../../../lib/auth";
+import { hasCrmPermission } from "../../../../lib/crm-permissions";
 import { connectToDatabase } from "../../../../lib/mongodb";
 import { defaultVisitsPerYear } from "../../../../lib/service-types";
 import ServiceBookingModel from "../../../../models/ServiceBooking";
@@ -13,6 +14,9 @@ export async function GET() {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session || session.user.role !== "technician") {
       return NextResponse.json({ error: "Technician authorization required." }, { status: 403 });
+    }
+    if (!await hasCrmPermission("technician", session.user, "serviceVisits")) {
+      return NextResponse.json({ error: "Service visit access is not enabled for your account." }, { status: 403 });
     }
 
     await connectToDatabase();

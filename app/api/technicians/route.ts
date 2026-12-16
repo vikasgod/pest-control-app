@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "../../../lib/auth";
+import { hasCrmPermission } from "../../../lib/crm-permissions";
 import { ensureTechnicianRoster } from "../../../lib/ensure-technician-roster";
 import { connectToDatabase } from "../../../lib/mongodb";
 import {
@@ -44,6 +45,9 @@ export async function GET() {
     if (role !== "admin" && role !== "manager") {
       return errorResponse("Admin or manager authorization required.", 403);
     }
+    if (!await hasCrmPermission(role, session!.user, "staff")) {
+      return errorResponse("Staff access is not enabled for your account.", 403);
+    }
     if (role === "manager" && !session?.user.name.trim()) {
       return errorResponse("Manager profile name is required to load assigned technicians.", 403);
     }
@@ -67,6 +71,9 @@ export async function POST(request: Request) {
     const currentRole = session?.user.role;
     if (currentRole !== "admin" && currentRole !== "manager") {
       return errorResponse("Admin or manager authorization required.", 403);
+    }
+    if (!await hasCrmPermission(currentRole, session!.user, "staff")) {
+      return errorResponse("Staff access is not enabled for your account.", 403);
     }
     const managerName = session?.user.name ?? "";
     if (currentRole === "manager" && !managerName.trim()) {
@@ -209,6 +216,9 @@ export async function PATCH(request: Request) {
     if (currentRole !== "admin" && currentRole !== "manager") {
       return errorResponse("Admin or manager authorization required.", 403);
     }
+    if (!await hasCrmPermission(currentRole, session!.user, "staff")) {
+      return errorResponse("Staff access is not enabled for your account.", 403);
+    }
     const managerName = session?.user.name ?? "";
     if (currentRole === "manager" && !managerName.trim()) {
       return errorResponse("Manager profile name is required to edit assigned technicians.", 403);
@@ -317,6 +327,9 @@ export async function DELETE(request: Request) {
     const currentRole = session?.user.role;
     if (currentRole !== "admin" && currentRole !== "manager") {
       return errorResponse("Admin or manager authorization required.", 403);
+    }
+    if (!await hasCrmPermission(currentRole, session!.user, "staff")) {
+      return errorResponse("Staff access is not enabled for your account.", 403);
     }
     const managerName = session?.user.name ?? "";
     if (currentRole === "manager" && !managerName.trim()) {
