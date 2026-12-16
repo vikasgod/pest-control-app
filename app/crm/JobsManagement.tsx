@@ -8,48 +8,9 @@ import JobAssignmentBoard, {
   technicians,
 } from "../../components/JobAssignmentBoard";
 
-const initialJobs: Job[] = [
-  {
-    id: "JOB-2048",
-    customer: "Riya Kapoor",
-    service: "Cockroach Control",
-    technician: "Nikhil Verma",
-    status: "In progress",
-    priority: "High",
-    scheduled: "Today, 10:30 AM",
-  },
-  {
-    id: "JOB-2047",
-    customer: "Amit Shah",
-    service: "Mosquito Control",
-    technician: "Ananya Joshi",
-    status: "Scheduled",
-    priority: "Medium",
-    scheduled: "Today, 2:00 PM",
-  },
-  {
-    id: "JOB-2046",
-    customer: "Kabir Desai",
-    service: "Bed Bug Treatment",
-    technician: "Mehul Shah",
-    status: "Pending",
-    priority: "High",
-    scheduled: "Tomorrow, 9:00 AM",
-  },
-  {
-    id: "JOB-2045",
-    customer: "Priya Sharma",
-    service: "Termite Inspection",
-    technician: "Nikhil Verma",
-    status: "Completed",
-    priority: "Low",
-    scheduled: "Jun 09, 2026",
-  },
-];
-
 export default function JobsManagement({ role = "admin" }: { role?: CrmRole }) {
   const canEditJobAssignments = role === "admin" || role === "manager";
-  const [jobs, setJobs] = useState<Job[]>(initialJobs);
+  const [jobs, setJobs] = useState<Job[]>([]);
   const [form, setForm] = useState<JobAssignmentForm>({
     customer: "",
     service: "Cockroach Control",
