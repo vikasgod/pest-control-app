@@ -1,7 +1,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "../../../../lib/mongodb";
-import ServiceCategoryModel from "../../../../models/ServiceCategory";
+import ServiceCategoryModel, { type StoredServiceCategory } from "../../../../models/ServiceCategory";
+import { defaultVisitsPerYear } from "../../../../lib/service-types";
 
 export async function GET(req: NextRequest) {
   try {
@@ -21,11 +22,26 @@ export async function GET(req: NextRequest) {
         { name: { $regex: q, $options: "i" } },
         { "services.name": { $regex: q, $options: "i" } },
       ],
-    }).limit(10);
+    }).limit(10).lean();
     return NextResponse.json({
       success: true,
       count: serviceCategories.length,
-      data: serviceCategories,
+      data: serviceCategories.map((category) => ({
+        id: category.id,
+        name: category.name,
+        services: category.services.map((service: StoredServiceCategory["services"][number]) => ({
+          id: service.id,
+          name: service.name,
+          serviceType: service.serviceType ?? "One time",
+          visitsPerYear: service.visitsPerYear ?? defaultVisitsPerYear(service.serviceType ?? "One time"),
+          propertyType: service.propertyType ?? "1 BHK",
+          areaTypes: service.areaTypes ?? [],
+          durationMinutes: service.durationMinutes,
+          price: service.price,
+          discountPrice: service.discountPrice,
+          isActive: service.isActive,
+        })),
+      })),
     });
   } catch (error) {
     console.error("Search API error:", error);

@@ -34,7 +34,6 @@ const managerNav = [
   ["Leads", Users],
   ["Customers", UserRound],
   ["Staff", UserRound],
-  ["Schedule", CalendarCheck],
   ["Bookings", CalendarCheck],
   ["Follow-ups", Clock3],
 ] as const;
@@ -42,13 +41,14 @@ const managerNav = [
 const technicianNav = [
   ["Dashboard", LayoutDashboard],
   ["Assigned Leads", Users],
+  ["Service Visits", CalendarCheck],
   ["Service Report", TrendingUp],
   ["Profile", Settings],
 ] as const;
 
 export default function CRM() {
   const router = useRouter();
-  const [active, setActive] = useState("Overview");
+  const [active, setActive] = useState("Dashboard");
   const { data: session, isPending } = authClient.useSession();
   const sessionRole = session
     ? (session.user as typeof session.user & { role?: string }).role

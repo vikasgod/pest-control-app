@@ -2,6 +2,18 @@ export const serviceTypes = ["One time", "Monthly", "Quarterly", "Yearly"] as co
 
 export type ServiceType = (typeof serviceTypes)[number];
 
+export function defaultVisitsPerYear(serviceType: ServiceType): number {
+  switch (serviceType) {
+    case "Monthly":
+      return 12;
+    case "Quarterly":
+      return 4;
+    case "Yearly":
+    case "One time":
+      return 1;
+  }
+}
+
 export const propertyTypes = ["1 BHK", "2 BHK", "3 BHK", "4 BHK", "Commercial", "Industrial", "Other"] as const;
 
 export type PropertyType = (typeof propertyTypes)[number];

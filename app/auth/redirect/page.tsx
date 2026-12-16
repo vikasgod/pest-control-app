@@ -17,7 +17,12 @@ export default function AuthRedirectPage() {
 
     const role = (session.user as typeof session.user & { role?: string }).role;
     const isStaff = role === "admin" || role === "manager" || role === "technician";
-    router.replace(isStaff ? "/crm" : "/");
+    const callbackUrl = new URL(window.location.href).searchParams.get("callbackUrl");
+    const safeCallbackUrl =
+      callbackUrl && callbackUrl.startsWith(window.location.origin)
+        ? callbackUrl
+        : null;
+    router.replace(safeCallbackUrl ?? (isStaff ? "/crm" : "/"));
   }, [isPending, router, session]);
 
   return <main className="grid min-h-screen place-items-center">Taking you to your Pestquro account...</main>;

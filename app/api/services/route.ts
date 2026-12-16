@@ -7,6 +7,7 @@ import {
   isPropertyType,
   isValidServiceAreas,
   isServiceType,
+  defaultVisitsPerYear,
   normalizeStoredPropertyType,
 } from "../../../lib/service-types";
 import ServiceCategoryModel, { type StoredServiceCategory } from "../../../models/ServiceCategory";
@@ -37,7 +38,6 @@ export async function GET(req:NextRequest) {
       .sort({ createdAt: -1 })
       .lean();
     }
-    console.log("Search query:", !q);
     categories = await ServiceCategoryModel.find({
      $or: [
           { name: { $regex: q, $options: "i" } },
@@ -53,6 +53,7 @@ export async function GET(req:NextRequest) {
           id: service.id,
           name: service.name,
           serviceType: service.serviceType ?? "One time",
+          visitsPerYear: service.visitsPerYear ?? defaultVisitsPerYear(service.serviceType ?? "One time"),
           propertyType: normalizeStoredPropertyType(service.propertyType),
           areaTypes: service.areaTypes?.length ? service.areaTypes : ["Full property"],
           durationMinutes: service.durationMinutes,
@@ -91,6 +92,7 @@ export async function POST(request: Request) {
       categoryName,
       name,
       serviceType,
+      visitsPerYear,
       propertyType,
       areaTypes,
       durationMinutes,
@@ -101,6 +103,7 @@ export async function POST(request: Request) {
       (typeof categoryId !== "string" && typeof categoryName !== "string") ||
       typeof name !== "string" ||
       !isServiceType(serviceType) ||
+      (visitsPerYear !== undefined && typeof visitsPerYear !== "number") ||
       !isPropertyType(propertyType) ||
       !isValidServiceAreas(propertyType, areaTypes) ||
       typeof durationMinutes !== "number" ||
@@ -120,6 +123,10 @@ export async function POST(request: Request) {
     if (!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 1440) {
       return errorResponse("Duration must be between 15 and 1440 minutes.", 400);
     }
+    const visitCount = visitsPerYear ?? defaultVisitsPerYear(serviceType);
+    if (!Number.isInteger(visitCount) || visitCount < 1 || visitCount > 52 || (serviceType === "One time" && visitCount !== 1)) {
+      return errorResponse("Annual visits must be between 1 and 52. One-time services must have 1 visit.", 400);
+    }
     if (!Number.isFinite(price) || price < 0 || price > 10_000_000) {
       return errorResponse("Price must be between 0 and 10000000.", 400);
     }
@@ -138,6 +145,7 @@ export async function POST(request: Request) {
       id: `srv_${randomUUID()}`,
       name: trimmedName,
       serviceType,
+      visitsPerYear: visitCount,
       propertyType,
       areaTypes,
       durationMinutes,
@@ -189,6 +197,7 @@ export async function POST(request: Request) {
             id: categoryService.id,
             name: categoryService.name,
             serviceType: categoryService.serviceType ?? "One time",
+            visitsPerYear: categoryService.visitsPerYear ?? defaultVisitsPerYear(categoryService.serviceType ?? "One time"),
             propertyType: normalizeStoredPropertyType(categoryService.propertyType),
             areaTypes: categoryService.areaTypes?.length ? categoryService.areaTypes : ["Full property"],
             durationMinutes: categoryService.durationMinutes,
@@ -232,6 +241,7 @@ export async function PATCH(request: Request) {
       serviceId,
       name,
       serviceType,
+      visitsPerYear,
       propertyType,
       areaTypes,
       durationMinutes,
@@ -243,6 +253,7 @@ export async function PATCH(request: Request) {
       typeof serviceId !== "string" ||
       typeof name !== "string" ||
       !isServiceType(serviceType) ||
+      (visitsPerYear !== undefined && typeof visitsPerYear !== "number") ||
       !isPropertyType(propertyType) ||
       !isValidServiceAreas(propertyType, areaTypes) ||
       typeof durationMinutes !== "number" ||
@@ -257,6 +268,10 @@ export async function PATCH(request: Request) {
     }
     if (!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 1440) {
       return errorResponse("Duration must be between 15 and 1440 minutes.", 400);
+    }
+    const visitCount = visitsPerYear ?? defaultVisitsPerYear(serviceType);
+    if (!Number.isInteger(visitCount) || visitCount < 1 || visitCount > 52 || (serviceType === "One time" && visitCount !== 1)) {
+      return errorResponse("Annual visits must be between 1 and 52. One-time services must have 1 visit.", 400);
     }
     if (!Number.isFinite(price) || price < 0 || price > 10_000_000) {
       return errorResponse("Actual price must be between 0 and 10000000.", 400);
@@ -294,6 +309,7 @@ export async function PATCH(request: Request) {
 
     service.name = trimmedName;
     service.serviceType = serviceType;
+    service.visitsPerYear = visitCount;
     service.propertyType = propertyType;
     service.areaTypes = areaTypes;
     service.durationMinutes = durationMinutes;
@@ -312,6 +328,7 @@ export async function PATCH(request: Request) {
           id: categoryService.id,
           name: categoryService.name,
           serviceType: categoryService.serviceType ?? "One time",
+          visitsPerYear: categoryService.visitsPerYear ?? defaultVisitsPerYear(categoryService.serviceType ?? "One time"),
           propertyType: normalizeStoredPropertyType(categoryService.propertyType),
           areaTypes: categoryService.areaTypes?.length ? categoryService.areaTypes : ["Full property"],
           durationMinutes: categoryService.durationMinutes,
@@ -371,6 +388,7 @@ export async function DELETE(request: Request) {
           id: service.id,
           name: service.name,
           serviceType: service.serviceType ?? "One time",
+          visitsPerYear: service.visitsPerYear ?? defaultVisitsPerYear(service.serviceType ?? "One time"),
           propertyType: normalizeStoredPropertyType(service.propertyType),
           areaTypes: service.areaTypes?.length ? service.areaTypes : ["Full property"],
           durationMinutes: service.durationMinutes,

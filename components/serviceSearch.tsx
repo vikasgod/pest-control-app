@@ -8,6 +8,7 @@ type Service = {
   id: string;
   name: string;
   serviceType: ServiceType;
+  visitsPerYear: number;
   propertyType: PropertyType;
   areaTypes: ServiceAreaType[];
   durationMinutes: number;

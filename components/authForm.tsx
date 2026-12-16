@@ -28,6 +28,13 @@ export default function AuthForm({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  function getAuthRedirectUrl() {
+    if (typeof window === "undefined") return "/auth/redirect";
+    const callbackUrl = new URL(window.location.href).searchParams.get("callbackUrl");
+    return callbackUrl
+      ? `/auth/redirect?callbackUrl=${encodeURIComponent(callbackUrl)}`
+      : "/auth/redirect";
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,7 +54,7 @@ export default function AuthForm({
           email,
           password,
           username,
-          callbackURL: "/auth/redirect",
+          callbackURL: getAuthRedirectUrl(),
         });
         if (result.error) throw new Error(result.error.message ?? "Unable to register.");
         await redirectAfterSignIn();
@@ -57,12 +64,12 @@ export default function AuthForm({
           ? await authClient.signIn.email({
               email: usernameOrEmail,
               password,
-              callbackURL: "/auth/redirect",
+              callbackURL: getAuthRedirectUrl(),
             })
           : await authClient.signIn.username({
               username: usernameOrEmail,
               password,
-              callbackURL: "/auth/redirect",
+              callbackURL: getAuthRedirectUrl(),
             });
         if (result.error) throw new Error(result.error.message ?? "Email or password is incorrect.");
         await redirectAfterSignIn();
@@ -95,7 +102,7 @@ export default function AuthForm({
     try {
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/auth/redirect",
+        callbackURL: getAuthRedirectUrl(),
       });
       if (result.error) setError(result.error.message ?? "Unable to start Google sign-in.");
     } catch (signInError) {
@@ -114,7 +121,12 @@ export default function AuthForm({
 
     const role = (session.user as typeof session.user & { role?: string }).role;
     const isStaff = role === "admin" || role === "manager" || role === "technician";
-    router.replace(isStaff ? "/crm" : "/");
+    const callbackUrl = new URL(window.location.href).searchParams.get("callbackUrl");
+    const safeCallbackUrl =
+      callbackUrl && callbackUrl.startsWith(window.location.origin)
+        ? callbackUrl
+        : null;
+    router.replace(safeCallbackUrl ?? (isStaff ? "/crm" : "/"));
     router.refresh();
   }
 

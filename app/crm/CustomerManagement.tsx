@@ -21,6 +21,10 @@ type Booking = {
   address: string;
   categoryName: string;
   serviceName: string;
+  serviceType: string;
+  visitsPerYear: number;
+  completedVisits: number;
+  remainingVisits: number;
   price: number;
   technicianName: string;
   requestedService: string;
@@ -272,6 +276,7 @@ export default function CustomerManagement() {
                           <div>
                             <p className="font-bold text-slate-800">{booking.serviceName}</p>
                             <p className="mt-1 text-xs text-slate-500">{formatDate(booking.date)} · {booking.timeSlot} · {booking.technicianName}</p>
+                            <p className="mt-1 text-xs font-semibold text-emerald-700">{booking.completedVisits} completed · {booking.remainingVisits} remaining of {booking.visitsPerYear} yearly visits</p>
                             <p className="mt-1 text-xs text-slate-500">Booking {booking.id}</p>
                           </div>
                           <div className="text-right">

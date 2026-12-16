@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "../../../../lib/mongodb";
-import ServiceCategoryModel from "../../../../models/ServiceCategory";
+import ServiceCategoryModel, { type StoredServiceCategory } from "../../../../models/ServiceCategory";
+import { defaultVisitsPerYear } from "../../../../lib/service-types";
 
 export async function GET(req: NextRequest) {
     try {
@@ -13,8 +14,17 @@ export async function GET(req: NextRequest) {
         }
         let serviceName = title.split("-").map((item: any) => item[0].toUpperCase() + item.slice(1)).join(" ");
         await connectToDatabase();
-        const categories = await ServiceCategoryModel.findOne({ name: serviceName })
-        return NextResponse.json(categories, { status: 200 })
+        const category = await ServiceCategoryModel.findOne({ name: serviceName }).lean();
+        if (!category) return NextResponse.json({ services: [] }, { status: 200 });
+        return NextResponse.json({
+            id: category.id,
+            name: category.name,
+            services: category.services.map((service: StoredServiceCategory["services"][number]) => ({
+                ...service,
+                serviceType: service.serviceType ?? "One time",
+                visitsPerYear: service.visitsPerYear ?? defaultVisitsPerYear(service.serviceType ?? "One time"),
+            })),
+        }, { status: 200 })
 
     } catch (error) {
         return NextResponse.json({ message: `get Service List error ${error}` }, { status: 500 })

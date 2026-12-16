@@ -12,11 +12,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { serviceOptions, timeSlotOptions } from "../lib/technicians";
+import { authClient } from "../lib/auth-client";
 
 type CatalogService = {
   id: string;
   name: string;
   serviceType: string;
+  visitsPerYear: number;
   propertyType: string;
   areaTypes: string[];
   durationMinutes: number;
@@ -76,6 +78,8 @@ export default function ServicesCatalog() {
   const [bookingError, setBookingError] = useState("");
   const [isBooking, setIsBooking] = useState(false);
   const [bookingId, setBookingId] = useState("");
+  const [showGuestChoice, setShowGuestChoice] = useState(false);
+  const { data: session, isPending: isSessionPending } = authClient.useSession();
 
   const params = new URLSearchParams(query);
   const bookingContext = useMemo<BookingContext>(() => {
@@ -134,6 +138,48 @@ export default function ServicesCatalog() {
     setBookingForm({ customerName: "", phone: "", email: "", address: "" });
     setBookingError("");
     setBookingId("");
+    setShowGuestChoice(false);
+
+    if (!session) {
+      setShowGuestChoice(true);
+    }
+  }
+
+  useEffect(() => {
+    if (bookingService && session && !bookingForm.email) {
+      void loadCustomerProfile();
+    }
+  }, [bookingService, session]);
+
+  async function loadCustomerProfile() {
+    try {
+      const response = await fetch("/api/bookings/customer-profile");
+      const result: {
+        profile?: {
+          customerName: string;
+          phone: string;
+          email: string;
+          address: string;
+          pincode: string;
+        };
+        error?: string;
+      } = await response.json();
+      if (!response.ok || !result.profile) return;
+      setBookingForm({
+        customerName: result.profile.customerName,
+        phone: result.profile.phone,
+        email: result.profile.email,
+        address: result.profile.address,
+      });
+    } catch {
+      setBookingError("Could not load saved booking information. Please enter it below.");
+    }
+
+  }
+
+  function getLoginUrl() {
+    if (typeof window === "undefined") return "/login";
+    return `/login?callbackUrl=${encodeURIComponent(window.location.href)}`;
   }
 
   async function submitBooking(event: FormEvent<HTMLFormElement>) {
@@ -172,8 +218,6 @@ export default function ServicesCatalog() {
       setIsBooking(false);
     }
   }
-
-  console.log("87545", categories);
 
   return (
     <main className="min-h-[calc(100vh-160px)] bg-[#f5f8f7] px-4 py-10 text-[#102a33] sm:px-6">
@@ -269,7 +313,7 @@ export default function ServicesCatalog() {
                     >
                       <div className="flex-1">
                         <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">
-                          {service.serviceType}
+                          {service.serviceType} · {service.visitsPerYear} {service.visitsPerYear === 1 ? "visit" : "visits"} per year
                         </p>
                         <h3 className="mt-2 text-lg font-black">
                           {service.name}
@@ -361,10 +405,24 @@ export default function ServicesCatalog() {
                 <p className="flex items-center gap-2 font-bold text-emerald-800">
                   <CheckCircle2 size={20} /> Booking request sent successfully.
                 </p>
+                <div className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm">
+                  <p className="font-bold">{bookingService.categoryName} · {bookingService.name}</p>
+                  <p className="mt-1 text-slate-600">
+                    {bookingService.serviceType} plan · {bookingService.visitsPerYear} {bookingService.visitsPerYear === 1 ? "visit" : "visits"} per year
+                  </p>
+                  <p className="mt-1 text-slate-600">
+                    First appointment: {bookingContext.date} · {bookingContext.timeSlot}
+                  </p>
+                </div>
                 <p className="mt-3 text-sm leading-6 text-slate-600">
                   Request ID: <strong>{bookingId}</strong>. Our team will
                   contact you to confirm the service.
                 </p>
+                {session && (
+                  <Link href="/my-bookings" className="mt-4 inline-flex w-full justify-center rounded-xl border border-emerald-200 px-5 py-3 font-bold text-emerald-800 hover:bg-emerald-50">
+                    View my bookings
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={() => setBookingService(null)}
@@ -386,12 +444,41 @@ export default function ServicesCatalog() {
                     {bookingContext.technicianName} · {bookingContext.date} ·{" "}
                     {bookingContext.timeSlot}
                   </p>
+                  <p className="mt-1 text-slate-600">
+                    {bookingService.serviceType} package · {bookingService.visitsPerYear} {bookingService.visitsPerYear === 1 ? "visit" : "visits"} per year
+                  </p>
+                  {bookingService.visitsPerYear > 1 && (
+                    <p className="mt-1 text-xs text-slate-600">
+                      This one-year plan includes {bookingService.visitsPerYear} service visits. The team will coordinate the remaining visit dates.
+                    </p>
+                  )}
                   <p className="mt-2 font-black text-emerald-800">
                     {formatPrice(
                       bookingService.discountPrice ?? bookingService.price,
                     )}
                   </p>
                 </div>
+                {!isSessionPending && !session && showGuestChoice && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                    <p className="font-bold text-emerald-900">Already have a Pestquro account?</p>
+                    <p className="mt-1 text-sm text-slate-600">Log in to use your saved details, or continue booking as a guest.</p>
+                    <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                      <Link
+                        href={getLoginUrl()}
+                        className="inline-flex justify-center rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white"
+                      >
+                        Log in
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setShowGuestChoice(false)}
+                        className="rounded-lg border border-emerald-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700"
+                      >
+                        Continue as guest
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <label className="block text-sm font-bold text-slate-700">
                   Customer name
                   <input
@@ -404,8 +491,9 @@ export default function ServicesCatalog() {
                     }
                     maxLength={100}
                     autoComplete="name"
+                    readOnly={Boolean(session)}
                     required
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-emerald-600"
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none read-only:bg-slate-50 focus:border-emerald-600"
                   />
                 </label>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -443,8 +531,9 @@ export default function ServicesCatalog() {
                       }
                       maxLength={254}
                       autoComplete="email"
+                      readOnly={Boolean(session)}
                       required
-                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-emerald-600"
+                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none read-only:bg-slate-50 focus:border-emerald-600"
                     />
                   </label>
                 </div>

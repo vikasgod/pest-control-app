@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { auth } from "../../../lib/auth";
 import { connectToDatabase } from "../../../lib/mongodb";
 import { serviceOptions, timeSlotOptions } from "../../../lib/technicians";
+import { defaultVisitsPerYear } from "../../../lib/service-types";
 import ServiceBookingModel from "../../../models/ServiceBooking";
 import ServiceCategoryModel, { type StoredServiceCategory } from "../../../models/ServiceCategory";
 import TechnicianModel from "../../../models/Technician";
@@ -54,7 +55,23 @@ export async function GET() {
       .lean();
 
     return NextResponse.json({
-      bookings: bookings.map(({ _id, __v, ...booking }) => booking),
+      bookings: bookings.map(({ _id, __v, ...booking }) => ({
+        ...booking,
+        serviceType: booking.serviceType ?? "One time",
+        visitsPerYear: booking.visitsPerYear ?? defaultVisitsPerYear(booking.serviceType ?? "One time"),
+        completedVisits: booking.completedVisits ?? 0,
+        remainingVisits: booking.status === "Cancelled"
+          ? 0
+          : Math.max(
+              0,
+              (booking.visitsPerYear ?? defaultVisitsPerYear(booking.serviceType ?? "One time")) -
+                (booking.completedVisits ?? 0),
+            ),
+        visitHistory: (booking.visitHistory ?? []).map((visit: { completedAt: Date; completedBy: string }) => ({
+          completedAt: visit.completedAt,
+          completedBy: visit.completedBy,
+        })),
+      })),
       technicians,
     });
   } catch (error) {
@@ -265,10 +282,16 @@ export async function POST(request: Request) {
     return errorResponse("Complete all required booking details.", 400);
   }
 
-  const trimmedName = customerName.trim();
-  const trimmedPhone = phone.replace(/\D/g, "");
-  const trimmedEmail = email.trim();
-  const trimmedAddress = address.trim();
+  let trimmedName = customerName.trim();
+  let trimmedPhone = phone.replace(/\D/g, "");
+  let trimmedEmail = email.trim();
+  let trimmedAddress = address.trim();
+
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (session && (session.user.role === "customer" || !session.user.role)) {
+    trimmedName = session.user.name.trim();
+    trimmedEmail = session.user.email.trim().toLowerCase();
+  }
   if (!trimmedName || trimmedName.length > 100 || !/^[6-9]\d{9}$/.test(trimmedPhone)) {
     return errorResponse("Enter a valid customer name and 10-digit mobile number.", 400);
   }
@@ -333,6 +356,7 @@ export async function POST(request: Request) {
       serviceId: service.id,
       serviceName: service.name,
       serviceType: service.serviceType ?? "One time",
+      visitsPerYear: service.visitsPerYear ?? defaultVisitsPerYear(service.serviceType ?? "One time"),
       price: service.discountPrice ?? service.price,
       technicianId: technician.id,
       technicianName: technician.name,

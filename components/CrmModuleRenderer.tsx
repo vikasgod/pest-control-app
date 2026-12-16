@@ -10,7 +10,6 @@ import {
   XCircle,
 } from "lucide-react";
 import type { CrmRole } from "../app/crm/roles";
-import { roleLabels } from "../app/crm/roles";
 import CustomerManagement from "../app/crm/CustomerManagement";
 import BookingsManagement from "../app/crm/BookingsManagement";
 import LeadWorkspace from "../app/crm/LeadWorkspace";
@@ -18,6 +17,7 @@ import ReportsDashboard from "../app/crm/ReportsDashboard";
 import StaffManagement from "../app/crm/StaffManagement";
 import ServiceManagement from "./ServiceManagement";
 import OurProfile from "./ourProfile";
+import FollowUps from "./FollowUps";
 
 type DashboardBooking = {
   id: string;
@@ -74,7 +74,7 @@ export function CrmModuleRenderer({
     return <ServiceManagement role={role} />;
   }
 
-  if (active === "Bookings") {
+  if (active === "Bookings" || active === "Service Visits") {
     return <BookingsManagement role={role} />;
   }
 
@@ -86,15 +86,11 @@ export function CrmModuleRenderer({
     return <OurProfile />;
   }
 
-  return (
-    <>
-      {active === "Dashboard" || active === "Overview" ? (
-        <CrmDashboard role={role} />
-      ) : (
-        <SimpleScreen title={active} role={role} />
-      )}
-    </>
-  );
+  if (active === "Follow-ups") {
+    return <FollowUps />;
+  }
+
+  return <CrmDashboard role={role} />;
 }
 
 function CrmDashboard({ role }: { role: CrmRole }) {
@@ -127,7 +123,6 @@ function CrmDashboard({ role }: { role: CrmRole }) {
   }, [loadDashboard]);
 
   const stats = data?.stats;
-  console.log("Dashboard data:", stats);
   const cards = [
     {
       label: "Total Bookings",
@@ -330,72 +325,3 @@ function ProfileDetail({ label, value }: { label: string; value: string }) {
   );
 }
 
-function SimpleScreen({ title, role }: { title: string; role: CrmRole }) {
-  const cards = [
-    {
-      label: "Assigned",
-      value:
-        title === "Service Report"
-          ? "12 reports"
-          : title === "Profile"
-            ? "Active profile"
-            : "18 items",
-      tone: "bg-emerald-50 text-emerald-700",
-    },
-    {
-      label: "Pending",
-      value:
-        title === "Follow-ups"
-          ? "8 follow-ups"
-          : title === "Reports"
-            ? "3 reports"
-            : "7 pending",
-      tone: "bg-amber-50 text-amber-700",
-    },
-    { label: "Updated", value: "Today", tone: "bg-sky-50 text-sky-700" },
-  ];
-
-  return (
-    <section className="rounded-3xl border bg-white p-6 shadow-sm">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold text-emerald-700">
-            {roleLabels[role]} workspace
-          </p>
-          <h2 className="mt-1 text-2xl font-black">{title}</h2>
-        </div>
-        <button className="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold text-white">
-          Create {title}
-        </button>
-      </div>
-
-      <div className="mt-6 grid gap-4 md:grid-cols-3">
-        {cards.map((card) => (
-          <div
-            key={card.label}
-            className="rounded-2xl border border-slate-200 bg-slate-50 p-5"
-          >
-            <div
-              className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${card.tone}`}
-            >
-              {card.label}
-            </div>
-            <p className="mt-4 text-2xl font-black text-[#102a33]">
-              {card.value}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
-        <p className="text-lg font-bold text-slate-700">
-          {title} screen is ready for implementation
-        </p>
-        <p className="mt-2 text-sm text-slate-500">
-          This section will manage the full workflow for the selected
-          role-specific module.
-        </p>
-      </div>
-    </section>
-  );
-}

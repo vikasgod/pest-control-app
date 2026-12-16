@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "../../../lib/mongodb";
 import ServiceCategoryModel, { type StoredServiceCategory } from "../../../models/ServiceCategory";
+import { defaultVisitsPerYear } from "../../../lib/service-types";
 
 export const runtime = "nodejs";
 
@@ -22,6 +23,7 @@ export async function GET() {
               id: service.id,
               name: service.name,
               serviceType: service.serviceType ?? "One time",
+              visitsPerYear: service.visitsPerYear ?? defaultVisitsPerYear(service.serviceType ?? "One time"),
               propertyType: service.propertyType ?? "1 BHK",
               areaTypes: service.areaTypes ?? [],
               durationMinutes: service.durationMinutes,

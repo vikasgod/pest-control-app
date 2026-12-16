@@ -2,12 +2,13 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowRight, X } from "lucide-react";
 
 interface ServiceData {
   name: string;
   serviceType: string;
+  visitsPerYear: number;
   propertyType: string;
   areaTypes: string[];
   durationMinutes: number;
@@ -24,6 +25,7 @@ type Data = {
 
 function CockroachControl() {
   const pathName = usePathname();
+  const router = useRouter();
   const [service, setService] = useState<ServiceData[] | []>([]);
   const getCockroachControle = async () => {
     try {
@@ -39,8 +41,8 @@ function CockroachControl() {
       );
       const data = await response.json();
       setService(data.services);
-    } catch (error) {
-      console.log(error);
+    } catch {
+      setService([]);
     }
   };
   useEffect(() => {
@@ -59,14 +61,15 @@ function CockroachControl() {
   const [bookingError, setBookingError] = useState("");
 
   const openBookingForm = (item: any) => {
-    console.log(item);
-    setBookingData(item);
-    setOpenBooking(true);
+    const serviceName = pathName
+      .split("/")[2]
+      ?.split("-")
+      .map((part) => part[0]?.toUpperCase() + part.slice(1))
+      .join(" ");
+    if (!serviceName) return;
+    router.push(`/search?service=${encodeURIComponent(serviceName)}`);
   };
 
-  const submitBooking = () => {
-    console.log("submit booking");
-  };
   function formatPrice(value: number) {
     return `₹${value.toLocaleString("en-IN")}`;
   }
@@ -100,7 +103,7 @@ function CockroachControl() {
               <div className="flex items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
                   <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
-                  {item.serviceType}
+                  {item.serviceType} · {item.visitsPerYear ?? 1} {item.visitsPerYear === 1 ? "visit" : "visits"} per year
                 </span>
 
                 <span
@@ -242,7 +245,6 @@ function CockroachControl() {
             </div>
 
             <form
-              onSubmit={submitBooking}
               className="max-h-[75vh] space-y-4 overflow-y-auto p-5 sm:p-8"
             >
               <div className="rounded-xl bg-emerald-50 p-4 text-sm">

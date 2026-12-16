@@ -1,6 +1,15 @@
 import mongoose, { Schema, type InferSchemaType } from "mongoose";
 import { serviceOptions, timeSlotOptions } from "../lib/technicians";
 
+const completedVisitSchema = new Schema(
+  {
+    completedAt: { type: Date, required: true, default: Date.now },
+    completedBy: { type: String, required: true },
+    completedByUserId: { type: String, required: true },
+  },
+  { _id: false },
+);
+
 const serviceBookingSchema = new Schema(
   {
     id: { type: String, required: true, unique: true, index: true },
@@ -13,6 +22,9 @@ const serviceBookingSchema = new Schema(
     serviceId: { type: String, required: true },
     serviceName: { type: String, required: true },
     serviceType: { type: String, required: true },
+    visitsPerYear: { type: Number, required: true, min: 1, max: 52, default: 1 },
+    completedVisits: { type: Number, required: true, min: 0, default: 0 },
+    visitHistory: { type: [completedVisitSchema], default: [] },
     price: { type: Number, required: true, min: 0 },
     technicianId: { type: String, required: true },
     technicianName: { type: String, required: true },

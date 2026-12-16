@@ -10,6 +10,7 @@ import {
   serviceAreaTypesByProperty,
   isValidServiceAreas,
   serviceTypes,
+  defaultVisitsPerYear,
   type PropertyType,
   type ServiceAreaType,
 } from "../lib/service-types";
@@ -19,6 +20,7 @@ type ServiceItem = {
   id: string;
   name: string;
   serviceType: (typeof serviceTypes)[number];
+  visitsPerYear: number;
   propertyType: (typeof propertyTypes)[number];
   areaTypes: ServiceAreaType[];
   durationMinutes: number;
@@ -71,6 +73,8 @@ function isServiceItem(value: unknown): value is ServiceItem {
     typeof value.name === "string" &&
     "serviceType" in value &&
     isServiceType(value.serviceType) &&
+    "visitsPerYear" in value &&
+    typeof value.visitsPerYear === "number" &&
     "propertyType" in value &&
     isPropertyType(value.propertyType) &&
     "areaTypes" in value &&
@@ -118,6 +122,8 @@ export default function ServiceManagement({ role }: { role: CrmRole }) {
   const [isSaving, setIsSaving] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [hasDiscount, setHasDiscount] = useState(false);
+  const [selectedServiceType, setSelectedServiceType] = useState<(typeof serviceTypes)[number]>(serviceTypes[0]);
+  const [visitsPerYear, setVisitsPerYear] = useState(defaultVisitsPerYear(serviceTypes[0]));
   const [propertyType, setPropertyType] = useState<PropertyType>("1 BHK");
   const [selectedAreaTypes, setSelectedAreaTypes] = useState<ServiceAreaType[]>(
     ["Full property"],
@@ -193,6 +199,7 @@ export default function ServiceManagement({ role }: { role: CrmRole }) {
           : { categoryId: categoryChoice }),
       name: String(formData.get("serviceName") ?? "").trim(),
       serviceType: String(formData.get("serviceType") ?? ""),
+      visitsPerYear,
       propertyType: String(formData.get("propertyType") ?? ""),
       areaTypes: selectedAreaTypes,
       durationMinutes: Number(formData.get("durationMinutes")),
@@ -250,6 +257,8 @@ export default function ServiceManagement({ role }: { role: CrmRole }) {
       setCategoryChoice(savedCategory.id);
       setHasDiscount(false);
       setEditingService(null);
+      setSelectedServiceType(serviceTypes[0]);
+      setVisitsPerYear(defaultVisitsPerYear(serviceTypes[0]));
       setIsFormOpen(false);
       setNotice(
         editingService
@@ -272,6 +281,8 @@ export default function ServiceManagement({ role }: { role: CrmRole }) {
     setError("");
     setNotice("");
     setEditingService(null);
+    setSelectedServiceType(serviceTypes[0]);
+    setVisitsPerYear(defaultVisitsPerYear(serviceTypes[0]));
     setCategoryChoice("new");
     setHasDiscount(false);
     setPropertyType("1 BHK");
@@ -287,6 +298,8 @@ export default function ServiceManagement({ role }: { role: CrmRole }) {
       categoryName: category.name,
       service,
     });
+    setSelectedServiceType(service.serviceType);
+    setVisitsPerYear(service.visitsPerYear);
     setCategoryChoice(category.id);
     setHasDiscount(service.discountPrice !== undefined);
     setPropertyType(service.propertyType);
@@ -472,7 +485,7 @@ export default function ServiceManagement({ role }: { role: CrmRole }) {
                             {service.name}
                           </p>
                           <p className="mt-1 text-sm text-slate-500">
-                            {service.serviceType} · {service.propertyType}
+                            {service.serviceType} · {service.visitsPerYear} {service.visitsPerYear === 1 ? "visit" : "visits"} per year · {service.propertyType}
                           </p>
                           <p className="mt-1 text-xs text-slate-500">
                             {service.areaTypes.join(", ")}
@@ -623,9 +636,13 @@ export default function ServiceManagement({ role }: { role: CrmRole }) {
                 <select
                   name="serviceType"
                   required
-                  defaultValue={
-                    editingService?.service.serviceType ?? serviceTypes[0]
-                  }
+                  value={selectedServiceType}
+                  onChange={(event) => {
+                    if (isServiceType(event.target.value)) {
+                      setSelectedServiceType(event.target.value);
+                      setVisitsPerYear(defaultVisitsPerYear(event.target.value));
+                    }
+                  }}
                   className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-normal outline-none focus:border-emerald-600"
                 >
                   {serviceTypes.map((serviceType) => (
@@ -634,6 +651,26 @@ export default function ServiceManagement({ role }: { role: CrmRole }) {
                     </option>
                   ))}
                 </select>
+              </label>
+              <label className="block text-sm font-semibold text-slate-700">
+                Visits included per year
+                <input
+                  name="visitsPerYear"
+                  type="number"
+                  min="1"
+                  max="52"
+                  step="1"
+                  required
+                  disabled={selectedServiceType === "One time"}
+                  value={visitsPerYear}
+                  onChange={(event) => setVisitsPerYear(Number(event.target.value))}
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-normal outline-none disabled:bg-slate-100 focus:border-emerald-600"
+                />
+                <span className="mt-1 block text-xs font-normal text-slate-500">
+                  {selectedServiceType === "One time"
+                    ? "One-time service includes one visit."
+                    : `Default for ${selectedServiceType.toLowerCase()} service; adjust if this package includes a different number.`}
+                </span>
               </label>
               <label className="block text-sm font-semibold text-slate-700">
                 Property type

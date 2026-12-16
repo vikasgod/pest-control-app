@@ -6,6 +6,7 @@ const categoryServiceSchema = new Schema(
     id: { type: String, required: true },
     name: { type: String, required: true, trim: true, maxlength: 100 },
     serviceType: { type: String, required: true, enum: serviceTypes, default: "One time" },
+    visitsPerYear: { type: Number, required: true, min: 1, max: 52, default: 1 },
     propertyType: { type: String, required: true, enum: propertyTypes, default: "1 BHK" },
     areaTypes: { type: [String], required: true, enum: serviceAreaTypes, default: ["Full property"] },
     durationMinutes: { type: Number, required: true, min: 15 },

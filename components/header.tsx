@@ -49,8 +49,6 @@ export default function Header() {
   }
 
 
-  console.log("5557",session?.user)
-
   return (
     <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur">
       <div className="mx-auto flex min-h-16 w-full max-w-[1180px] items-center justify-between gap-2 px-4 py-3 sm:px-6">
@@ -124,6 +122,16 @@ export default function Header() {
                   <UserRound size={18} />
                   My Profile
                 </Link>
+                {roleLabel === "Customer" && (
+                  <Link
+                    href="/my-bookings"
+                    onClick={() => setIsOpen(false)}
+                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-gray-700 transition hover:bg-emerald-50 hover:text-emerald-700"
+                  >
+                    <ShieldCheck size={18} />
+                    My bookings
+                  </Link>
+                )}
 
                 {/* Logout */}
                 <button

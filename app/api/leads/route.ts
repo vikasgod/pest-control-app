@@ -92,9 +92,25 @@ export async function GET() {
     }
     await connectToDatabase();
 
+    const managerName = session?.user.name ?? "";
+    const teamTechnicianIds = role === "manager"
+      ? await TechnicianModel.find({
+          role: "Technician",
+          manager: managerName,
+          isDeleted: { $ne: true },
+        }).distinct("id")
+      : [];
     const query = role === "technician"
       ? { assignedTechnicianName: session?.user.name ?? "" }
-      : {};
+      : role === "manager"
+        ? {
+            $or: [
+              { status: "New" },
+              { managerName },
+              { assignedTechnicianId: { $in: teamTechnicianIds } },
+            ],
+          }
+        : {};
     const leads = await LeadModel.find(query).sort({ createdAt: -1 }).lean();
     const response: Record<string, unknown> = {
       leads: leads.map(({ _id, __v, quoteTokenHash, ...lead }) => lead),
@@ -147,8 +163,24 @@ export async function PATCH(request: Request) {
     const technician = await TechnicianModel.findOne(technicianFilter).lean();
     if (!technician) return errorResponse("That technician is not available for your team.", 404);
 
+    const leadFilter: Record<string, unknown> = {
+      id: leadId,
+      status: { $in: ["New", "Assigned"] },
+    };
+    if (role === "manager") {
+      const teamTechnicianIds = await TechnicianModel.find({
+        role: "Technician",
+        manager: session?.user.name ?? "",
+      }).distinct("id");
+      leadFilter.$or = [
+        { status: "New" },
+        { managerName: session?.user.name ?? "" },
+        { assignedTechnicianId: { $in: teamTechnicianIds } },
+      ];
+    }
+
     const lead = await LeadModel.findOneAndUpdate(
-      { id: leadId, status: { $in: ["New", "Assigned"] } },
+      leadFilter,
       {
         $set: {
           status: "Assigned",
