@@ -20,6 +20,10 @@ export default function Header() {
   const [signOutError, setSignOutError] = useState("");
   const { data: session, isPending } = authClient.useSession();
   const [isOpen, setIsOpen] = useState(false);
+  const roleLabel =
+    session && "role" in session.user && typeof session.user.role === "string"
+      ? `${session.user.role.charAt(0).toUpperCase()}${session.user.role.slice(1)}`
+      : "";
   const navLinks = [
     ["Home", "/"],
     ["Search", "/search"],
@@ -101,7 +105,7 @@ export default function Header() {
 
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-gray-900">
-                      {session.user?.name || "User"} ({session?.user?.role?.charAt(0).toUpperCase() + session?.user?.role.slice(1)})
+                      {session.user?.name || "User"}{roleLabel ? ` (${roleLabel})` : ""}
                     </p>
                     <p className="truncate text-xs text-gray-500">
                       {session.user?.email}

@@ -249,9 +249,9 @@ function CockroachControl() {
                 <p className="font-bold text-slate-900">{bookingData?.name}</p>
 
                 <p className="mt-2 font-black text-emerald-800">
-                  {formatPrice(
-                    bookingData?.discountPrice ?? bookingData?.price,
-                  )}
+                  {bookingData
+                    ? formatPrice(bookingData.discountPrice ?? bookingData.price)
+                    : ""}
                 </p>
               </div>
 

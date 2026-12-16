@@ -16,7 +16,8 @@ function errorResponse(message: string, status: number) {
 
 async function getManagementSession() {
   const session = await auth.api.getSession({ headers: await headers() });
-  const role = session?.user.role;
+  if (!session) return null;
+  const role = session.user.role;
   if (role !== "admin" && role !== "manager") return null;
   return { session, role };
 }

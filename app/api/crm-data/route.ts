@@ -1,22 +1,23 @@
+import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { getCrmDummyData, type CrmDummyRole } from "../../../lib/crm-dummy-data";
+import { auth } from "../../../lib/auth";
+import { getCrmDummyData } from "../../../lib/crm-dummy-data";
 
-function normalizeRole(role: string | null | undefined): CrmDummyRole {
-  if (role === "admin" || role === "manager" || role === "technician" || role === "customer") {
-    return role;
+export async function GET() {
+  const session = await auth.api.getSession({ headers: await headers() });
+  const role = session?.user.role;
+  if (
+    role !== "admin" &&
+    role !== "manager" &&
+    role !== "technician"
+  ) {
+    return NextResponse.json({ error: "CRM authorization required." }, { status: 403 });
   }
 
-  return "customer";
-}
-
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const requestedRole = normalizeRole(searchParams.get("role"));
-
-  const payload = getCrmDummyData(requestedRole);
+  const payload = getCrmDummyData(role);
 
   return NextResponse.json({
-    role: requestedRole,
+    role,
     generatedAt: new Date().toISOString(),
     data: payload,
   });

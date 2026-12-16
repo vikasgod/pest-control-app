@@ -8,7 +8,7 @@ export type StaffMember = {
   team: string;
   location: string;
   pincode?: string;
-  assigned: number;
+  assigned?: number;
   status: string;
   manager?: string;
   services?: string[];

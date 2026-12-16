@@ -84,7 +84,9 @@ function groupBookings(bookings: Booking[]): Customer[] {
       address: lastBooking.address,
       pincode: lastBooking.pincode,
       service: lastBooking.serviceName,
-      status: sortedBookings.some((booking) => booking.status !== "Cancelled") ? "Active" : "Cancelled",
+      status: sortedBookings.some((booking) => booking.status !== "Cancelled")
+        ? ("Active" as const)
+        : ("Cancelled" as const),
       bookings: sortedBookings,
       totalValue: sortedBookings.reduce((total, booking) => total + booking.price, 0),
       lastBooking,

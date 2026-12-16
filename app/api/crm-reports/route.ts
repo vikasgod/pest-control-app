@@ -16,7 +16,7 @@ export async function GET() {
   try {
     const session = await auth.api.getSession({ headers: await headers() });
     const role = session?.user.role;
-    if (role !== "admin" && role !== "manager" && role !== "technician") {
+    if (!session || (role !== "admin" && role !== "manager" && role !== "technician")) {
       return errorResponse("CRM authorization required.", 403);
     }
 

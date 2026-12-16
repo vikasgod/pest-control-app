@@ -2,14 +2,18 @@
 "use client";
 
 import { useState } from "react";
+import type { PropertyType, ServiceAreaType, ServiceType } from "../lib/service-types";
 
 type Service = {
   id: string;
   name: string;
-  serviceType: string;
-  propertyType: string;
+  serviceType: ServiceType;
+  propertyType: PropertyType;
+  areaTypes: ServiceAreaType[];
+  durationMinutes: number;
   price: number;
   discountPrice?: number;
+  isActive: boolean;
 };
 
 type Category = {
